@@ -150,6 +150,36 @@
     opacity: 0.55;
   }
 
+  /* Down payment mode toggle */
+  .down-toggle {
+    display: flex;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .down-mode-btn {
+    padding: 0.2rem 0.55rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .down-mode-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .down-mode-btn.active { background: var(--accent-dim); color: var(--accent); }
+
+  .down-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+    margin-top: 0.35rem;
+    text-align: right;
+    opacity: 0.7;
+  }
+
   /* WSJ row */
   .wsj-row {
     display: flex;
@@ -327,7 +357,6 @@
 <body>
 <div class="container">
   <header>
-    <div class="eyebrow">Financial Tool</div>
     <h1>HI Loan<br>Calculator</h1>
   </header>
 
@@ -337,34 +366,44 @@
     <div class="card">
       <div class="card-title">Loan Parameters</div>
 
-      <!-- WSJ Prime Rate -->
-      <div class="wsj-row">
-        <div class="wsj-text">
-          <div class="wsj-label">WSJ Prime Rate</div>
-          <div class="wsj-note">Current: 6.75% (Dec 11, 2025)</div>
-        </div>
-        <input type="text" class="field-input narrow" id="wsjInput" value="6.75">
-        <span class="wsj-unit">%</span>
-      </div>
-
-      <!-- Home Price -->
+      <!-- Purchase Price -->
       <div class="field">
         <div class="field-header">
-          <span class="field-label">Loan Amount</span>
-          <input type="text" class="field-input" id="priceInput" value="$400,000">
+          <span class="field-label">Purchase Price</span>
+          <input type="text" class="field-input" id="purchaseInput" value="$500,000">
         </div>
-        <input type="range" id="priceSlider" min="0" max="2000000" step="5000" value="400000">
-        <div class="range-bounds"><span>$0</span><span>$2,000,000</span></div>
       </div>
 
       <!-- Down Payment -->
       <div class="field">
         <div class="field-header">
           <span class="field-label">Down Payment</span>
-          <input type="text" class="field-input" id="downInput" value="$80,000">
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <div class="down-toggle">
+              <span class="down-mode-btn active" id="modePct" onclick="setDownMode('pct')">%</span>
+              <span class="down-mode-btn" id="modeDlr" onclick="setDownMode('dlr')">$</span>
+            </div>
+            <input type="text" class="field-input" id="downInput" value="20%" style="width:90px;">
+          </div>
         </div>
-        <input type="range" id="downSlider" min="0" max="100" step="0.5" value="20">
-        <div class="range-bounds"><span>$0 (0%)</span><span>100%</span></div>
+        <div class="down-hint" id="downHint">= $100,000</div>
+      </div>
+
+      <!-- Loan Amount (computed) -->
+      <div class="field">
+        <div class="field-header">
+          <span class="field-label">Loan Amount</span>
+          <span class="field-input" id="loanAmountDisplay" style="display:inline-flex;align-items:center;justify-content:flex-end;cursor:default;border-style:dashed;opacity:0.7;">$400,000</span>
+        </div>
+      </div>
+
+      <!-- WSJ Prime Rate -->
+      <div class="wsj-row">
+        <div class="wsj-text">
+          <div class="wsj-label">WSJ Prime Rate</div>
+        </div>
+        <input type="text" class="field-input narrow" id="wsjInput" value="6.75">
+        <span class="wsj-unit">%</span>
       </div>
 
       <!-- Term -->
@@ -455,26 +494,32 @@
 
 <script>
   // ── State ──────────────────────────────────────────────────────
-  let wsj      = 6.75;
-  let price    = 400000;
-  let downPct  = 20;       // percentage 0–100
-  let term     = 30;
+  let wsj          = 6.75;
+  let purchasePrice = 500000;
+  let downPct      = 20;       // percentage 0–100
+  let term         = 30;
 
   // ── Helpers ────────────────────────────────────────────────────
   const commify    = n => Math.round(Math.abs(n)).toLocaleString('en-US');
   const fmtDollar  = n => '$' + commify(n);
+  const fmtMoney   = n => '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const parseDollar = s => parseFloat((s + '').replace(/[$,\s]/g, '')) || 0;
   const fmtPct     = n => n.toFixed(3) + '%';
 
   function getRate() { return term === 20 ? wsj * 0.60 : wsj * 0.70; }
 
+  function getLoanAmount() { return Math.max(0, purchasePrice - purchasePrice * downPct / 100); }
+
   // ── Core calc ──────────────────────────────────────────────────
   function calculate() {
-    const downAmt   = price * downPct / 100;
-    const principal = Math.max(0, price - downAmt);
+    const downAmt   = purchasePrice * downPct / 100;
+    const principal = getLoanAmount();
     const rate      = getRate();
     const n         = term * 12;
     const r         = rate / 100 / 12;
+
+    // Update loan amount display
+    document.getElementById('loanAmountDisplay').textContent = fmtDollar(principal);
 
     // Derived rates display
     document.getElementById('rate20Display').textContent = fmtPct(wsj * 0.60);
@@ -491,7 +536,7 @@
     const pPct = totalCost > 0 ? (principal / totalCost * 100).toFixed(1) : '100.0';
     const iPct = totalCost > 0 ? (totalInterest / totalCost * 100).toFixed(1) : '0.0';
 
-    document.getElementById('monthly').textContent       = fmtDollar(monthly);
+    document.getElementById('monthly').textContent       = fmtMoney(monthly);
     document.getElementById('loanAmt').textContent       = fmtDollar(principal);
     document.getElementById('rateUsed').textContent      = fmtPct(rate);
     document.getElementById('downAmt').textContent       = fmtDollar(downAmt);
@@ -535,46 +580,72 @@
     calculate();
   }
 
-  // ── Price slider → text ────────────────────────────────────────
-  document.getElementById('priceSlider').addEventListener('input', function() {
-    price = +this.value;
-    document.getElementById('priceInput').value = fmtDollar(price);
-    document.getElementById('downInput').value  = fmtDollar(price * downPct / 100);
-    calculate();
-  });
-
-  // ── Price text → state ─────────────────────────────────────────
-  document.getElementById('priceInput').addEventListener('input', function() {
+  // ── Purchase Price text → state ────────────────────────────────
+  document.getElementById('purchaseInput').addEventListener('input', function() {
     const v = parseDollar(this.value);
     if (!isNaN(v) && v >= 0) {
-      price = v;
-      document.getElementById('priceSlider').value = Math.min(v, 2000000);
-      document.getElementById('downInput').value   = fmtDollar(price * downPct / 100);
+      purchasePrice = v;
+      // Refresh down payment display in whichever mode is active
+      const downInput = document.getElementById('downInput');
+      if (downMode === 'pct') {
+        downInput.value = downPct.toFixed(2) + '%';
+      } else {
+        downInput.value = fmtDollar(purchasePrice * downPct / 100);
+      }
+      updateDownHint();
       calculate();
     }
   });
-  document.getElementById('priceInput').addEventListener('blur', function() {
-    this.value = fmtDollar(price);
+  document.getElementById('purchaseInput').addEventListener('blur', function() {
+    this.value = fmtDollar(purchasePrice);
   });
 
-  // ── Down slider → text ─────────────────────────────────────────
-  document.getElementById('downSlider').addEventListener('input', function() {
-    downPct = +this.value;
-    document.getElementById('downInput').value = fmtDollar(price * downPct / 100);
-    calculate();
-  });
+  // ── Down payment mode ──────────────────────────────────────────
+  let downMode = 'pct'; // 'pct' or 'dlr'
 
-  // ── Down text → state ──────────────────────────────────────────
+  function setDownMode(mode) {
+    downMode = mode;
+    document.getElementById('modePct').classList.toggle('active', mode === 'pct');
+    document.getElementById('modeDlr').classList.toggle('active', mode === 'dlr');
+    const input = document.getElementById('downInput');
+    if (mode === 'pct') {
+      input.value = downPct.toFixed(2) + '%';
+    } else {
+      input.value = fmtDollar(purchasePrice * downPct / 100);
+    }
+    updateDownHint();
+  }
+
+  function updateDownHint() {
+    const hint = document.getElementById('downHint');
+    const downAmt = purchasePrice * downPct / 100;
+    if (downMode === 'pct') {
+      hint.textContent = '= ' + fmtDollar(downAmt);
+    } else {
+      hint.textContent = '= ' + downPct.toFixed(2) + '%';
+    }
+  }
+
+  // ── Down input → state ─────────────────────────────────────────
   document.getElementById('downInput').addEventListener('input', function() {
-    const v = parseDollar(this.value);
-    if (!isNaN(v) && v >= 0) {
-      downPct = price > 0 ? Math.min((v / price) * 100, 100) : 0;
-      document.getElementById('downSlider').value = downPct;
-      calculate();
+    const raw = this.value.replace(/[$,%\s,]/g, '');
+    const v = parseFloat(raw);
+    if (isNaN(v) || v < 0) return;
+    if (downMode === 'pct') {
+      downPct = Math.min(v, 100);
+    } else {
+      downPct = purchasePrice > 0 ? Math.min((v / purchasePrice) * 100, 100) : 0;
     }
+    updateDownHint();
+    calculate();
   });
+
   document.getElementById('downInput').addEventListener('blur', function() {
-    this.value = fmtDollar(price * downPct / 100);
+    if (downMode === 'pct') {
+      this.value = downPct.toFixed(2) + '%';
+    } else {
+      this.value = fmtDollar(purchasePrice * downPct / 100);
+    }
   });
 
   // ── WSJ input ──────────────────────────────────────────────────
@@ -584,6 +655,7 @@
   });
 
   // ── Init ───────────────────────────────────────────────────────
+  updateDownHint();
   calculate();
 </script>
 </body>
