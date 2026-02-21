@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HI Loan Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --surface: #161616;
+    --border: #2a2a2a;
+    --accent: #c8a96e;
+    --accent-dim: rgba(200, 169, 110, 0.12);
+    --text: #e8e4dc;
+    --text-muted: #7a756a;
+    --green: #6eb896;
+    --red: #c86e6e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2rem;
+    background-image: radial-gradient(ellipse at 20% 50%, rgba(200,169,110,0.04) 0%, transparent 60%),
+                      radial-gradient(ellipse at 80% 20%, rgba(110,184,150,0.04) 0%, transparent 60%);
+  }
+
+  .container { width: 100%; max-width: 960px; padding-top: 1rem; }
+
+  header {
+    margin-bottom: 2.5rem;
+    border-left: 2px solid var(--accent);
+    padding-left: 1.5rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  header .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 0.5rem;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: 400;
+    line-height: 1.1;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 660px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1.8rem;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .card:nth-child(1) { animation-delay: 0.1s; }
+  .card:nth-child(2) { animation-delay: 0.2s; }
+  .card.full { grid-column: 1 / -1; animation-delay: 0.3s; }
+
+  .card-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .field { margin-bottom: 1.5rem; }
+
+  .field-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.55rem;
+  }
+
+  .field-label { font-size: 0.8rem; color: var(--text-muted); }
+
+  .field-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    padding: 0.22rem 0.5rem;
+    width: 115px;
+    text-align: right;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field-input:focus { border-color: var(--accent); }
+  .field-input.narrow { width: 72px; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+    border-radius: 2px;
+    display: block;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px; height: 14px;
+    background: var(--accent);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+
+  input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.3);
+    box-shadow: 0 0 0 4px rgba(200,169,110,0.2);
+  }
+
+  .range-bounds {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.58rem;
+    color: var(--text-muted);
+    margin-top: 0.35rem;
+    opacity: 0.55;
+  }
+
+  /* WSJ row */
+  .wsj-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding-bottom: 1.4rem;
+    margin-bottom: 1.4rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .wsj-text { flex: 1; }
+  .wsj-label { font-size: 0.8rem; color: var(--text-muted); }
+  .wsj-note  { font-size: 0.62rem; color: var(--text-muted); margin-top: 0.18rem; opacity: 0.65; }
+
+  .wsj-unit {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  /* Term toggle */
+  .term-toggle { display: flex; gap: 0.75rem; }
+
+  .term-btn {
+    flex: 1;
+    padding: 0.6rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.18s;
+    user-select: none;
+  }
+
+  .term-btn:hover { border-color: var(--accent); color: var(--text); }
+  .term-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+  /* Derived rates box */
+  .rate-info {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 0.75rem 1rem;
+    margin-top: 0.75rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .rate-info-item { text-align: center; flex: 1; }
+
+  .rate-info-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 0.25rem;
+  }
+
+  .rate-info-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    color: var(--accent);
+  }
+
+  .rate-info-divider { width: 1px; background: var(--border); align-self: stretch; }
+
+  /* Results */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 0.85rem;
+  }
+
+  .result-item {
+    padding: 1rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    transition: border-color 0.2s;
+  }
+
+  .result-item:hover { border-color: var(--accent); }
+
+  .result-label {
+    font-size: 0.6rem;
+    font-family: 'DM Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--text-muted);
+    margin-bottom: 0.4rem;
+  }
+
+  .result-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.45rem;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .result-item.highlight .result-value { color: var(--accent); }
+
+  .breakdown-bar {
+    margin-top: 1.3rem;
+    height: 5px;
+    border-radius: 3px;
+    overflow: hidden;
+    background: var(--border);
+    display: flex;
+  }
+
+  .bar-principal { background: var(--green); height: 100%; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+  .bar-interest  { background: var(--red);   height: 100%; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+
+  .bar-legend {
+    display: flex;
+    gap: 1.5rem;
+    margin-top: 0.6rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.63rem;
+    color: var(--text-muted);
+  }
+
+  .bar-legend span { display: flex; align-items: center; gap: 0.4rem; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot.p { background: var(--green); }
+  .dot.i { background: var(--red); }
+
+  .separator { height: 1px; background: var(--border); margin: 1.3rem 0; }
+
+  /* Amortization */
+  .amort-table-wrap {
+    max-height: 220px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    margin-top: 1rem;
+  }
+
+  table { width: 100%; border-collapse: collapse; font-family: 'DM Mono', monospace; font-size: 0.72rem; }
+
+  th {
+    text-align: left;
+    color: var(--text-muted);
+    font-weight: 400;
+    letter-spacing: 0.08em;
+    padding: 0.4rem 0.6rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+  }
+
+  td {
+    padding: 0.4rem 0.6rem;
+    color: var(--text);
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  tr:hover td { background: rgba(200,169,110,0.04); }
+  td.positive { color: var(--green); }
+  td.negative { color: var(--red); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="eyebrow">Financial Tool</div>
+    <h1>HI Loan<br>Calculator</h1>
+  </header>
+
+  <div class="grid">
+
+    <!-- LEFT: Inputs -->
+    <div class="card">
+      <div class="card-title">Loan Parameters</div>
+
+      <!-- WSJ Prime Rate -->
+      <div class="wsj-row">
+        <div class="wsj-text">
+          <div class="wsj-label">WSJ Prime Rate</div>
+          <div class="wsj-note">Current: 6.75% (Dec 11, 2025)</div>
+        </div>
+        <input type="text" class="field-input narrow" id="wsjInput" value="6.75">
+        <span class="wsj-unit">%</span>
+      </div>
+
+      <!-- Home Price -->
+      <div class="field">
+        <div class="field-header">
+          <span class="field-label">Loan Amount</span>
+          <input type="text" class="field-input" id="priceInput" value="$400,000">
+        </div>
+        <input type="range" id="priceSlider" min="0" max="2000000" step="5000" value="400000">
+        <div class="range-bounds"><span>$0</span><span>$2,000,000</span></div>
+      </div>
+
+      <!-- Down Payment -->
+      <div class="field">
+        <div class="field-header">
+          <span class="field-label">Down Payment</span>
+          <input type="text" class="field-input" id="downInput" value="$80,000">
+        </div>
+        <input type="range" id="downSlider" min="0" max="100" step="0.5" value="20">
+        <div class="range-bounds"><span>$0 (0%)</span><span>100%</span></div>
+      </div>
+
+      <!-- Term -->
+      <div class="field">
+        <div class="field-label" style="margin-bottom:0.5rem">Loan Term</div>
+        <div class="term-toggle">
+          <div class="term-btn" id="btn20" onclick="setTerm(20)">20 Years</div>
+          <div class="term-btn active" id="btn30" onclick="setTerm(30)">30 Years</div>
+        </div>
+      </div>
+
+      <!-- Rate display -->
+      <div class="rate-info">
+        <div class="rate-info-item">
+          <div class="rate-info-label">20yr Rate (60% of Prime)</div>
+          <div class="rate-info-value" id="rate20Display">—</div>
+        </div>
+        <div class="rate-info-divider"></div>
+        <div class="rate-info-item">
+          <div class="rate-info-label">30yr Rate (70% of Prime)</div>
+          <div class="rate-info-value" id="rate30Display">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Results -->
+    <div class="card">
+      <div class="card-title">Summary</div>
+      <div class="results-grid">
+        <div class="result-item highlight">
+          <div class="result-label">Monthly Payment</div>
+          <div class="result-value" id="monthly">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Loan Amount</div>
+          <div class="result-value" id="loanAmt">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Interest Rate</div>
+          <div class="result-value" id="rateUsed">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Down Payment</div>
+          <div class="result-value" id="downAmt">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Total Interest</div>
+          <div class="result-value" id="totalInterest">—</div>
+        </div>
+        <div class="result-item">
+          <div class="result-label">Total Cost</div>
+          <div class="result-value" id="totalCost">—</div>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+      <div class="card-title">Principal vs Interest</div>
+      <div class="breakdown-bar">
+        <div class="bar-principal" id="barP" style="width:50%"></div>
+        <div class="bar-interest"  id="barI" style="width:50%"></div>
+      </div>
+      <div class="bar-legend">
+        <span><span class="dot p"></span><span id="pPct">—</span> Principal</span>
+        <span><span class="dot i"></span><span id="iPct">—</span> Interest</span>
+      </div>
+    </div>
+
+    <!-- Amortization -->
+    <div class="card full">
+      <div class="card-title">Amortization Schedule (Yearly)</div>
+      <div class="amort-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Principal Paid</th>
+              <th>Interest Paid</th>
+              <th>Remaining Balance</th>
+            </tr>
+          </thead>
+          <tbody id="amortBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ── State ──────────────────────────────────────────────────────
+  let wsj      = 6.75;
+  let price    = 400000;
+  let downPct  = 20;       // percentage 0–100
+  let term     = 30;
+
+  // ── Helpers ────────────────────────────────────────────────────
+  const commify    = n => Math.round(Math.abs(n)).toLocaleString('en-US');
+  const fmtDollar  = n => '$' + commify(n);
+  const parseDollar = s => parseFloat((s + '').replace(/[$,\s]/g, '')) || 0;
+  const fmtPct     = n => n.toFixed(3) + '%';
+
+  function getRate() { return term === 20 ? wsj * 0.60 : wsj * 0.70; }
+
+  // ── Core calc ──────────────────────────────────────────────────
+  function calculate() {
+    const downAmt   = price * downPct / 100;
+    const principal = Math.max(0, price - downAmt);
+    const rate      = getRate();
+    const n         = term * 12;
+    const r         = rate / 100 / 12;
+
+    // Derived rates display
+    document.getElementById('rate20Display').textContent = fmtPct(wsj * 0.60);
+    document.getElementById('rate30Display').textContent = fmtPct(wsj * 0.70);
+
+    let monthly = 0;
+    if (principal > 0) {
+      if (r === 0) { monthly = principal / n; }
+      else { monthly = principal * (r * Math.pow(1+r,n)) / (Math.pow(1+r,n) - 1); }
+    }
+
+    const totalCost     = monthly * n;
+    const totalInterest = Math.max(0, totalCost - principal);
+    const pPct = totalCost > 0 ? (principal / totalCost * 100).toFixed(1) : '100.0';
+    const iPct = totalCost > 0 ? (totalInterest / totalCost * 100).toFixed(1) : '0.0';
+
+    document.getElementById('monthly').textContent       = fmtDollar(monthly);
+    document.getElementById('loanAmt').textContent       = fmtDollar(principal);
+    document.getElementById('rateUsed').textContent      = fmtPct(rate);
+    document.getElementById('downAmt').textContent       = fmtDollar(downAmt);
+    document.getElementById('totalInterest').textContent = fmtDollar(totalInterest);
+    document.getElementById('totalCost').textContent     = fmtDollar(totalCost);
+
+    document.getElementById('barP').style.width = pPct + '%';
+    document.getElementById('barI').style.width = iPct + '%';
+    document.getElementById('pPct').textContent = pPct + '%';
+    document.getElementById('iPct').textContent = iPct + '%';
+
+    // Amortization
+    const tbody = document.getElementById('amortBody');
+    tbody.innerHTML = '';
+    let balance = principal;
+
+    for (let y = 1; y <= term; y++) {
+      let yP = 0, yI = 0;
+      for (let m = 0; m < 12; m++) {
+        const intPmt  = balance * r;
+        const prinPmt = Math.min(monthly - intPmt, balance);
+        yI += intPmt;
+        yP += prinPmt;
+        balance -= prinPmt;
+        if (balance < 0.005) balance = 0;
+      }
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${y}</td>
+        <td class="positive">${fmtDollar(yP)}</td>
+        <td class="negative">${fmtDollar(yI)}</td>
+        <td>${fmtDollar(Math.max(0, balance))}</td>`;
+      tbody.appendChild(tr);
+    }
+  }
+
+  // ── Term ───────────────────────────────────────────────────────
+  function setTerm(t) {
+    term = t;
+    document.getElementById('btn20').classList.toggle('active', t === 20);
+    document.getElementById('btn30').classList.toggle('active', t === 30);
+    calculate();
+  }
+
+  // ── Price slider → text ────────────────────────────────────────
+  document.getElementById('priceSlider').addEventListener('input', function() {
+    price = +this.value;
+    document.getElementById('priceInput').value = fmtDollar(price);
+    document.getElementById('downInput').value  = fmtDollar(price * downPct / 100);
+    calculate();
+  });
+
+  // ── Price text → state ─────────────────────────────────────────
+  document.getElementById('priceInput').addEventListener('input', function() {
+    const v = parseDollar(this.value);
+    if (!isNaN(v) && v >= 0) {
+      price = v;
+      document.getElementById('priceSlider').value = Math.min(v, 2000000);
+      document.getElementById('downInput').value   = fmtDollar(price * downPct / 100);
+      calculate();
+    }
+  });
+  document.getElementById('priceInput').addEventListener('blur', function() {
+    this.value = fmtDollar(price);
+  });
+
+  // ── Down slider → text ─────────────────────────────────────────
+  document.getElementById('downSlider').addEventListener('input', function() {
+    downPct = +this.value;
+    document.getElementById('downInput').value = fmtDollar(price * downPct / 100);
+    calculate();
+  });
+
+  // ── Down text → state ──────────────────────────────────────────
+  document.getElementById('downInput').addEventListener('input', function() {
+    const v = parseDollar(this.value);
+    if (!isNaN(v) && v >= 0) {
+      downPct = price > 0 ? Math.min((v / price) * 100, 100) : 0;
+      document.getElementById('downSlider').value = downPct;
+      calculate();
+    }
+  });
+  document.getElementById('downInput').addEventListener('blur', function() {
+    this.value = fmtDollar(price * downPct / 100);
+  });
+
+  // ── WSJ input ──────────────────────────────────────────────────
+  document.getElementById('wsjInput').addEventListener('input', function() {
+    const v = parseFloat(this.value);
+    if (!isNaN(v) && v > 0) { wsj = v; calculate(); }
+  });
+
+  // ── Init ───────────────────────────────────────────────────────
+  calculate();
+</script>
+</body>
+</html>
