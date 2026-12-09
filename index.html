@@ -42,14 +42,6 @@
     animation: fadeUp 0.6s ease both;
   }
 
-  header .eyebrow {
-    font-family: 'DM Mono', monospace;
-    font-size: 0.7rem;
-    letter-spacing: 0.2em;
-    color: var(--accent);
-    text-transform: uppercase;
-    margin-bottom: 0.5rem;
-  }
 
   header h1 {
     font-family: 'Playfair Display', serif;
@@ -64,7 +56,11 @@
     gap: 1.5rem;
   }
 
-  @media (max-width: 660px) { .grid { grid-template-columns: 1fr; } }
+  @media (max-width: 660px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 420px) {
+    body { padding: 1rem; }
+    .card { padding: 1.25rem; }
+  }
 
   .card {
     background: var(--surface);
@@ -113,42 +109,15 @@
   }
 
   .field-input:focus { border-color: var(--accent); }
+  .field-input[aria-invalid="true"] { border-color: var(--red); color: var(--red); }
+
+  button { font: inherit; }
+  button:focus-visible, .field-input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
   .field-input.narrow { width: 72px; }
 
-  input[type="range"] {
-    -webkit-appearance: none;
-    width: 100%;
-    height: 2px;
-    background: var(--border);
-    outline: none;
-    cursor: pointer;
-    border-radius: 2px;
-    display: block;
-  }
-
-  input[type="range"]::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    width: 14px; height: 14px;
-    background: var(--accent);
-    border-radius: 50%;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-
-  input[type="range"]::-webkit-slider-thumb:hover {
-    transform: scale(1.3);
-    box-shadow: 0 0 0 4px rgba(200,169,110,0.2);
-  }
-
-  .range-bounds {
-    display: flex;
-    justify-content: space-between;
-    font-family: 'DM Mono', monospace;
-    font-size: 0.58rem;
-    color: var(--text-muted);
-    margin-top: 0.35rem;
-    opacity: 0.55;
-  }
 
   /* Down payment mode toggle */
   .down-toggle {
@@ -159,6 +128,8 @@
   }
 
   .down-mode-btn {
+    background: transparent;
+    border: none;
     padding: 0.2rem 0.55rem;
     font-family: 'DM Mono', monospace;
     font-size: 0.75rem;
@@ -192,7 +163,8 @@
 
   .wsj-text { flex: 1; }
   .wsj-label { font-size: 0.8rem; color: var(--text-muted); }
-  .wsj-note  { font-size: 0.62rem; color: var(--text-muted); margin-top: 0.18rem; opacity: 0.65; }
+  .wsj-note  { font-size: 0.62rem; color: var(--text-muted); margin-top: 0.18rem; opacity: 0.8; }
+  .wsj-note a { color: var(--accent); }
 
   .wsj-unit {
     font-family: 'DM Mono', monospace;
@@ -348,6 +320,34 @@
   td.positive { color: var(--green); }
   td.negative { color: var(--red); }
 
+  /* Share link */
+  .share-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.3rem;
+  }
+
+  .share-btn {
+    padding: 0.45rem 0.9rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    cursor: pointer;
+    transition: border-color 0.18s;
+  }
+
+  .share-btn:hover { border-color: var(--accent); }
+
+  .share-status {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--text-muted);
+  }
+
   @keyframes fadeUp {
     from { opacity: 0; transform: translateY(16px); }
     to   { opacity: 1; transform: translateY(0); }
@@ -369,21 +369,21 @@
       <!-- Purchase Price -->
       <div class="field">
         <div class="field-header">
-          <span class="field-label">Purchase Price</span>
-          <input type="text" class="field-input" id="purchaseInput" value="$500,000">
+          <label class="field-label" for="purchaseInput">Purchase Price</label>
+          <input type="text" class="field-input" id="purchaseInput" value="$500,000" inputmode="decimal" autocomplete="off">
         </div>
       </div>
 
       <!-- Down Payment -->
       <div class="field">
         <div class="field-header">
-          <span class="field-label">Down Payment</span>
+          <label class="field-label" for="downInput">Down Payment</label>
           <div style="display:flex;align-items:center;gap:0.5rem;">
-            <div class="down-toggle">
-              <span class="down-mode-btn active" id="modePct" onclick="setDownMode('pct')">%</span>
-              <span class="down-mode-btn" id="modeDlr" onclick="setDownMode('dlr')">$</span>
+            <div class="down-toggle" role="group" aria-label="Enter down payment as">
+              <button type="button" class="down-mode-btn active" id="modePct" aria-pressed="true" aria-label="Percent" onclick="setDownMode('pct')">%</button>
+              <button type="button" class="down-mode-btn" id="modeDlr" aria-pressed="false" aria-label="Dollars" onclick="setDownMode('dlr')">$</button>
             </div>
-            <input type="text" class="field-input" id="downInput" value="20%" style="width:90px;">
+            <input type="text" class="field-input" id="downInput" value="20%" style="width:90px;" inputmode="decimal" autocomplete="off" aria-describedby="downHint">
           </div>
         </div>
         <div class="down-hint" id="downHint">= $100,000</div>
@@ -392,26 +392,27 @@
       <!-- Loan Amount (computed) -->
       <div class="field">
         <div class="field-header">
-          <span class="field-label">Loan Amount</span>
-          <span class="field-input" id="loanAmountDisplay" style="display:inline-flex;align-items:center;justify-content:flex-end;cursor:default;border-style:dashed;opacity:0.7;">$400,000</span>
+          <span class="field-label" id="loanAmountLabel">Loan Amount</span>
+          <output class="field-input" id="loanAmountDisplay" aria-labelledby="loanAmountLabel" style="display:inline-flex;align-items:center;justify-content:flex-end;cursor:default;border-style:dashed;opacity:0.7;">$400,000</output>
         </div>
       </div>
 
       <!-- WSJ Prime Rate -->
       <div class="wsj-row">
         <div class="wsj-text">
-          <div class="wsj-label">WSJ Prime Rate</div>
+          <label class="wsj-label" for="wsjInput">WSJ Prime Rate</label>
+          <div class="wsj-note" id="wsjNote">Default checked <span id="primeAsOf"></span>. <a href="https://www.federalreserve.gov/releases/h15/" target="_blank" rel="noopener">Check current rate</a></div>
         </div>
-        <input type="text" class="field-input narrow" id="wsjInput" value="6.75">
-        <span class="wsj-unit">%</span>
+        <input type="text" class="field-input narrow" id="wsjInput" value="7.00" inputmode="decimal" autocomplete="off" aria-describedby="wsjNote">
+        <span class="wsj-unit" aria-hidden="true">%</span>
       </div>
 
       <!-- Term -->
       <div class="field">
-        <div class="field-label" style="margin-bottom:0.5rem">Loan Term</div>
-        <div class="term-toggle">
-          <div class="term-btn" id="btn20" onclick="setTerm(20)">20 Years</div>
-          <div class="term-btn active" id="btn30" onclick="setTerm(30)">30 Years</div>
+        <div class="field-label" id="termLabel" style="margin-bottom:0.5rem">Loan Term</div>
+        <div class="term-toggle" role="group" aria-labelledby="termLabel">
+          <button type="button" class="term-btn" id="btn20" aria-pressed="false" onclick="setTerm(20)">20 Years</button>
+          <button type="button" class="term-btn active" id="btn30" aria-pressed="true" onclick="setTerm(30)">30 Years</button>
         </div>
       </div>
 
@@ -469,6 +470,11 @@
         <span><span class="dot p"></span><span id="pPct">—</span> Principal</span>
         <span><span class="dot i"></span><span id="iPct">—</span> Interest</span>
       </div>
+
+      <div class="share-row">
+        <button type="button" class="share-btn" id="copyLinkBtn">Copy link to this scenario</button>
+        <span class="share-status" id="shareStatus" role="status" aria-live="polite"></span>
+      </div>
     </div>
 
     <!-- Amortization -->
@@ -493,37 +499,67 @@
 </div>
 
 <script>
+  // ── Defaults ───────────────────────────────────────────────────
+  // Update both together when refreshing the default prime rate
+  // (source: Federal Reserve H.15 "Bank prime loan").
+  const PRIME_DEFAULT = 7.00;
+  const PRIME_AS_OF   = '7 Dec 2026';
+
   // ── State ──────────────────────────────────────────────────────
-  let wsj          = 6.75;
+  let wsj           = PRIME_DEFAULT;
   let purchasePrice = 500000;
-  let downPct      = 20;       // percentage 0–100
-  let term         = 30;
+  let downMode      = 'pct';  // 'pct' or 'dlr': whichever the user entered is held fixed
+  let downPct       = 20;     // used in 'pct' mode
+  let downDollar    = 100000; // used in 'dlr' mode
+  let term          = 30;
+
+  const $ = id => document.getElementById(id);
 
   // ── Helpers ────────────────────────────────────────────────────
   const commify    = n => Math.round(Math.abs(n)).toLocaleString('en-US');
   const fmtDollar  = n => '$' + commify(n);
   const fmtMoney   = n => '$' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const parseDollar = s => parseFloat((s + '').replace(/[$,\s]/g, '')) || 0;
-  const fmtPct     = n => n.toFixed(3) + '%';
+  // Program rates are not rounded, so show every significant digit (min 3).
+  const fmtPct     = n => n.toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 6 }) + '%';
+  const fmtPctIn   = n => n.toFixed(2) + '%';
+  const fmtPrime   = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 6, useGrouping: false });
+
+  // Parse a typed number, ignoring $ , % and spaces. Returns NaN for
+  // anything that is not a plain non-negative number (including empty).
+  function parseNum(str) {
+    const t = String(str).replace(/[$,%\s]/g, '');
+    return /^(\d+\.?\d*|\.\d+)$/.test(t) ? parseFloat(t) : NaN;
+  }
+
+  function setInvalid(el, bad) {
+    if (bad) el.setAttribute('aria-invalid', 'true');
+    else el.removeAttribute('aria-invalid');
+  }
 
   function getRate() { return term === 20 ? wsj * 0.60 : wsj * 0.70; }
 
-  function getLoanAmount() { return Math.max(0, purchasePrice - purchasePrice * downPct / 100); }
+  function getDownAmt() {
+    const amt = downMode === 'dlr' ? downDollar : purchasePrice * downPct / 100;
+    return Math.min(amt, purchasePrice);
+  }
+
+  function getDownPctEff() { return purchasePrice > 0 ? getDownAmt() / purchasePrice * 100 : 0; }
+
+  function getLoanAmount() { return Math.max(0, purchasePrice - getDownAmt()); }
+
+  function downFieldText() { return downMode === 'pct' ? fmtPctIn(downPct) : fmtDollar(downDollar); }
 
   // ── Core calc ──────────────────────────────────────────────────
   function calculate() {
-    const downAmt   = purchasePrice * downPct / 100;
+    const downAmt   = getDownAmt();
     const principal = getLoanAmount();
     const rate      = getRate();
     const n         = term * 12;
     const r         = rate / 100 / 12;
 
-    // Update loan amount display
-    document.getElementById('loanAmountDisplay').textContent = fmtDollar(principal);
-
-    // Derived rates display
-    document.getElementById('rate20Display').textContent = fmtPct(wsj * 0.60);
-    document.getElementById('rate30Display').textContent = fmtPct(wsj * 0.70);
+    $('loanAmountDisplay').textContent = fmtDollar(principal);
+    $('rate20Display').textContent = fmtPct(wsj * 0.60);
+    $('rate30Display').textContent = fmtPct(wsj * 0.70);
 
     let monthly = 0;
     if (principal > 0) {
@@ -536,20 +572,20 @@
     const pPct = totalCost > 0 ? (principal / totalCost * 100).toFixed(1) : '100.0';
     const iPct = totalCost > 0 ? (totalInterest / totalCost * 100).toFixed(1) : '0.0';
 
-    document.getElementById('monthly').textContent       = fmtMoney(monthly);
-    document.getElementById('loanAmt').textContent       = fmtDollar(principal);
-    document.getElementById('rateUsed').textContent      = fmtPct(rate);
-    document.getElementById('downAmt').textContent       = fmtDollar(downAmt);
-    document.getElementById('totalInterest').textContent = fmtDollar(totalInterest);
-    document.getElementById('totalCost').textContent     = fmtDollar(totalCost);
+    $('monthly').textContent       = fmtMoney(monthly);
+    $('loanAmt').textContent       = fmtDollar(principal);
+    $('rateUsed').textContent      = fmtPct(rate);
+    $('downAmt').textContent       = fmtDollar(downAmt);
+    $('totalInterest').textContent = fmtDollar(totalInterest);
+    $('totalCost').textContent     = fmtDollar(totalCost);
 
-    document.getElementById('barP').style.width = pPct + '%';
-    document.getElementById('barI').style.width = iPct + '%';
-    document.getElementById('pPct').textContent = pPct + '%';
-    document.getElementById('iPct').textContent = iPct + '%';
+    $('barP').style.width = pPct + '%';
+    $('barI').style.width = iPct + '%';
+    $('pPct').textContent = pPct + '%';
+    $('iPct').textContent = iPct + '%';
 
     // Amortization
-    const tbody = document.getElementById('amortBody');
+    const tbody = $('amortBody');
     tbody.innerHTML = '';
     let balance = principal;
 
@@ -572,91 +608,150 @@
     }
   }
 
+  function updateDownHint() {
+    const hint = $('downHint');
+    if (downMode === 'pct') {
+      hint.textContent = '= ' + fmtDollar(getDownAmt());
+    } else {
+      const capped = downDollar > purchasePrice;
+      hint.textContent = '= ' + fmtPctIn(getDownPctEff()) + (capped ? ' (capped at purchase price)' : '');
+    }
+  }
+
+  // Recalculate everything and keep the address bar in step.
+  function update() {
+    updateDownHint();
+    calculate();
+    writeURL();
+  }
+
   // ── Term ───────────────────────────────────────────────────────
   function setTerm(t) {
     term = t;
-    document.getElementById('btn20').classList.toggle('active', t === 20);
-    document.getElementById('btn30').classList.toggle('active', t === 30);
-    calculate();
-  }
-
-  // ── Purchase Price text → state ────────────────────────────────
-  document.getElementById('purchaseInput').addEventListener('input', function() {
-    const v = parseDollar(this.value);
-    if (!isNaN(v) && v >= 0) {
-      purchasePrice = v;
-      // Refresh down payment display in whichever mode is active
-      const downInput = document.getElementById('downInput');
-      if (downMode === 'pct') {
-        downInput.value = downPct.toFixed(2) + '%';
-      } else {
-        downInput.value = fmtDollar(purchasePrice * downPct / 100);
-      }
-      updateDownHint();
-      calculate();
+    for (const [id, val] of [['btn20', 20], ['btn30', 30]]) {
+      $(id).classList.toggle('active', t === val);
+      $(id).setAttribute('aria-pressed', String(t === val));
     }
-  });
-  document.getElementById('purchaseInput').addEventListener('blur', function() {
-    this.value = fmtDollar(purchasePrice);
-  });
+    update();
+  }
 
   // ── Down payment mode ──────────────────────────────────────────
-  let downMode = 'pct'; // 'pct' or 'dlr'
-
+  // Switching mode carries the current amount across, so nothing jumps.
   function setDownMode(mode) {
+    if (mode === downMode) return;
+    if (mode === 'dlr') downDollar = getDownAmt();
+    else downPct = getDownPctEff();
     downMode = mode;
-    document.getElementById('modePct').classList.toggle('active', mode === 'pct');
-    document.getElementById('modeDlr').classList.toggle('active', mode === 'dlr');
-    const input = document.getElementById('downInput');
-    if (mode === 'pct') {
-      input.value = downPct.toFixed(2) + '%';
-    } else {
-      input.value = fmtDollar(purchasePrice * downPct / 100);
+    for (const [id, val] of [['modePct', 'pct'], ['modeDlr', 'dlr']]) {
+      $(id).classList.toggle('active', mode === val);
+      $(id).setAttribute('aria-pressed', String(mode === val));
     }
-    updateDownHint();
+    const input = $('downInput');
+    input.value = downFieldText();
+    setInvalid(input, false);
+    update();
   }
 
-  function updateDownHint() {
-    const hint = document.getElementById('downHint');
-    const downAmt = purchasePrice * downPct / 100;
-    if (downMode === 'pct') {
-      hint.textContent = '= ' + fmtDollar(downAmt);
-    } else {
-      hint.textContent = '= ' + downPct.toFixed(2) + '%';
-    }
+  // ── Text inputs ────────────────────────────────────────────────
+  // While typing, only valid values change the calculation; anything else
+  // is flagged and the last good value stays in use. On blur the field is
+  // reset to the value actually in use.
+  function bindInput(id, accept, format) {
+    const el = $(id);
+    el.addEventListener('input', () => {
+      const ok = accept(parseNum(el.value));
+      setInvalid(el, !ok);
+      if (ok) update();
+    });
+    el.addEventListener('blur', () => {
+      el.value = format();
+      setInvalid(el, false);
+    });
   }
 
-  // ── Down input → state ─────────────────────────────────────────
-  document.getElementById('downInput').addEventListener('input', function() {
-    const raw = this.value.replace(/[$,%\s,]/g, '');
-    const v = parseFloat(raw);
-    if (isNaN(v) || v < 0) return;
-    if (downMode === 'pct') {
-      downPct = Math.min(v, 100);
-    } else {
-      downPct = purchasePrice > 0 ? Math.min((v / purchasePrice) * 100, 100) : 0;
-    }
-    updateDownHint();
-    calculate();
-  });
+  bindInput('purchaseInput',
+    v => { if (isNaN(v)) return false; purchasePrice = v; return true; },
+    () => fmtDollar(purchasePrice));
 
-  document.getElementById('downInput').addEventListener('blur', function() {
-    if (downMode === 'pct') {
-      this.value = downPct.toFixed(2) + '%';
-    } else {
-      this.value = fmtDollar(purchasePrice * downPct / 100);
-    }
-  });
+  bindInput('downInput',
+    v => {
+      if (isNaN(v)) return false;
+      if (downMode === 'pct') { if (v > 100) return false; downPct = v; }
+      else downDollar = v;
+      return true;
+    },
+    downFieldText);
 
-  // ── WSJ input ──────────────────────────────────────────────────
-  document.getElementById('wsjInput').addEventListener('input', function() {
-    const v = parseFloat(this.value);
-    if (!isNaN(v) && v > 0) { wsj = v; calculate(); }
-  });
+  bindInput('wsjInput',
+    v => { if (isNaN(v) || v <= 0 || v > 100) return false; wsj = v; return true; },
+    () => fmtPrime(wsj));
+
+  // ── Shareable links ────────────────────────────────────────────
+  // The scenario lives in the URL hash, e.g.
+  //   #price=500000&downPct=20&prime=7&term=30   (or downAmt=100000)
+  function writeURL() {
+    const p = new URLSearchParams();
+    p.set('price', String(purchasePrice));
+    if (downMode === 'pct') p.set('downPct', String(downPct));
+    else p.set('downAmt', String(downDollar));
+    p.set('prime', String(wsj));
+    p.set('term', String(term));
+    try { history.replaceState(null, '', '#' + p.toString()); } catch (e) { /* e.g. some file:// pages */ }
+  }
+
+  function readURL() {
+    const p = new URLSearchParams(location.hash.slice(1));
+    const num = k => (p.has(k) ? parseNum(p.get(k)) : NaN);
+
+    const price = num('price');
+    if (!isNaN(price)) purchasePrice = price;
+
+    const dp = num('downPct'), da = num('downAmt');
+    if (!isNaN(da)) { downMode = 'dlr'; downDollar = da; }
+    else if (!isNaN(dp) && dp <= 100) { downMode = 'pct'; downPct = dp; }
+
+    const prime = num('prime');
+    if (!isNaN(prime) && prime > 0 && prime <= 100) wsj = prime;
+
+    const t = num('term');
+    if (t === 20 || t === 30) term = t;
+  }
+
+  // Push state into every control (used on load and when the hash changes).
+  function syncControls() {
+    $('purchaseInput').value = fmtDollar(purchasePrice);
+    $('downInput').value     = downFieldText();
+    $('wsjInput').value      = fmtPrime(wsj);
+    for (const id of ['purchaseInput', 'downInput', 'wsjInput']) setInvalid($(id), false);
+    for (const [id, val] of [['modePct', 'pct'], ['modeDlr', 'dlr']]) {
+      $(id).classList.toggle('active', downMode === val);
+      $(id).setAttribute('aria-pressed', String(downMode === val));
+    }
+    setTerm(term); // also runs update()
+  }
+
+  async function copyLink() {
+    writeURL();
+    const url = location.href;
+    const status = $('shareStatus');
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = 'Link copied';
+    } catch (e) {
+      window.prompt('Copy this link:', url);
+      status.textContent = '';
+    }
+    clearTimeout(copyLink.timer);
+    copyLink.timer = setTimeout(() => { status.textContent = ''; }, 2500);
+  }
+
+  $('copyLinkBtn').addEventListener('click', copyLink);
+  window.addEventListener('hashchange', () => { readURL(); syncControls(); });
 
   // ── Init ───────────────────────────────────────────────────────
-  updateDownHint();
-  calculate();
+  $('primeAsOf').textContent = PRIME_AS_OF;
+  readURL();
+  syncControls();
 </script>
 </body>
 </html>
