@@ -403,7 +403,7 @@
           <label class="wsj-label" for="wsjInput">WSJ Prime Rate</label>
           <div class="wsj-note" id="wsjNote">Default checked <span id="primeAsOf"></span>. <a href="https://www.federalreserve.gov/releases/h15/" target="_blank" rel="noopener">Check current rate</a></div>
         </div>
-        <input type="text" class="field-input narrow" id="wsjInput" value="7.00" inputmode="decimal" autocomplete="off" aria-describedby="wsjNote">
+        <input type="text" class="field-input narrow" id="wsjInput" value="7.25" inputmode="decimal" autocomplete="off" aria-describedby="wsjNote">
         <span class="wsj-unit" aria-hidden="true">%</span>
       </div>
 
@@ -502,8 +502,8 @@
   // ── Defaults ───────────────────────────────────────────────────
   // Update both together when refreshing the default prime rate
   // (source: Federal Reserve H.15 "Bank prime loan").
-  const PRIME_DEFAULT = 7.00;
-  const PRIME_AS_OF   = '7 Dec 2026';
+  const PRIME_DEFAULT = 7.25;
+  const PRIME_AS_OF   = '10 Dec 2026';
 
   // ── State ──────────────────────────────────────────────────────
   let wsj           = PRIME_DEFAULT;
